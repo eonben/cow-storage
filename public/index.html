@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>COW Storage | IPFS</title>
+
+<!-- Google Font -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;600&display=swap" rel="stylesheet">
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Poppins", sans-serif;
+}
+
+body {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  min-height: 100vh;
+  padding: 30px;
+  color: #333;
+}
+
+/* Container */
+.container {
+  max-width: 1100px;
+  margin: auto;
+}
+
+/* Header */
+.header {
+  text-align: center;
+  color: white;
+  margin-bottom: 30px;
+}
+
+.header h1 {
+  font-weight: 600;
+}
+
+/* Card */
+.card {
+  background: white;
+  padding: 25px;
+  border-radius: 16px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+  margin-bottom: 25px;
+}
+
+/* Upload Box */
+.upload-box {
+  border: 2px dashed #bbb;
+  padding: 30px;
+  text-align: center;
+  border-radius: 12px;
+  transition: 0.3s;
+}
+
+.upload-box:hover {
+  border-color: #667eea;
+  background: #f5f7ff;
+}
+
+input[type="file"] {
+  margin: 15px 0;
+}
+
+/* Button */
+button {
+  background: #667eea;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: 0.3s;
+}
+
+button:hover {
+  background: #5a67d8;
+}
+
+/* Status */
+#status {
+  margin-top: 10px;
+  font-weight: 500;
+}
+
+/* Table */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 15px;
+}
+
+th {
+  background: #667eea;
+  color: white;
+  padding: 10px;
+}
+
+td {
+  padding: 10px;
+  border-bottom: 1px solid #ddd;
+  text-align: center;
+}
+
+tr:hover {
+  background: #f1f3ff;
+}
+
+/* Link */
+a {
+  color: #667eea;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>Decentralized COW Storage using IPFS</h1>
+    <p>Immutable Version Control via Copy-On-Write</p>
+  </div>
+
+  <!-- Upload Card -->
+  <div class="card">
+    <div class="upload-box">
+      <h3>Upload New File Version</h3>
+      <input type="file" id="file" />
+      <br />
+      <button onclick="upload()">Upload to IPFS</button>
+      <p id="status"></p>
+    </div>
+  </div>
+
+  <!-- History Card -->
+  <div class="card">
+    <h2>Version History</h2>
+
+    <table>
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>IPFS Hash</th>
+          <th>Previous Hash</th>
+          <th>Timestamp</th>
+        </tr>
+      </thead>
+      <tbody id="history"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+async function upload() {
+  const file = document.getElementById("file").files[0];
+
+  if (!file) {
+    alert("Please select a file");
+    return;
+  }
+
+  const form = new FormData();
+  form.append("file", file);
+
+  document.getElementById("status").innerText = "Uploading...";
+
+  const res = await fetch("/upload", {
+    method: "POST",
+    body: form
+  });
+
+  const data = await res.json();
+
+  if (data.success) {
+    document.getElementById("status").innerHTML =
+      `✅ Uploaded: <a href="${data.gateway}" target="_blank">${data.ipfsHash}</a>`;
+  } else {
+    document.getElementById("status").innerText = "❌ Upload failed";
+  }
+
+  loadHistory();
+}
+
+async function loadHistory() {
+  const res = await fetch("/history");
+  const history = await res.json();
+
+  const tbody = document.getElementById("history");
+  tbody.innerHTML = "";
+
+  history.reverse().forEach(h => {
+    tbody.innerHTML += `
+      <tr>
+        <td>${h.filename}</td>
+        <td>
+          <a href="https://gateway.pinata.cloud/ipfs/${h.hash}" target="_blank">
+            ${h.hash}
+          </a>
+        </td>
+        <td>${h.prevHash || "GENESIS"}</td>
+        <td>${new Date(h.timestamp).toLocaleString()}</td>
+      </tr>
+    `;
+  });
+}
+
+loadHistory();
+</script>
+
+</body>
+</html>
