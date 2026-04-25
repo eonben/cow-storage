@@ -1,0 +1,125 @@
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.Date;
+
+class Block {
+    public int index;
+    public String timestamp;
+    public String studentID;
+    public String studentName;
+    public String previousHash;
+    public String hash;
+    private int nonce;
+
+    public Block(int index, String studentID, String studentName, String previousHash) {
+        this.index = index;
+        this.timestamp = new Date().toString();
+        this.studentID = studentID;
+        this.studentName = studentName;
+        this.previousHash = previousHash;
+        this.nonce = 0;
+        this.hash = calculateHash();
+    }
+
+    public String calculateHash() {
+        String dataToHash = index + timestamp + studentID + studentName + previousHash + nonce;
+        return applySHA256(dataToHash);
+    }
+
+    public void mineBlock(int difficulty) {
+        String target = new String(new char[difficulty]).replace('\0', '0');
+        while (!hash.substring(0, difficulty).equals(target)) {
+            nonce++;
+            hash = calculateHash();
+        }
+        System.out.println("Block Mined: " + hash);
+    }
+
+    public static String applySHA256(String input) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(input.getBytes("UTF-8"));
+            StringBuilder hexString = new StringBuilder();
+            for (byte b : hash) {
+                String hex = Integer.toHexString(0xff & b);
+                if (hex.length() == 1) hexString.append('0');
+                hexString.append(hex);
+            }
+            return hexString.toString();
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+}
+
+class Blockchain {
+    private ArrayList<Block> chain;
+    private int difficulty;
+
+    public Blockchain() {
+        chain = new ArrayList<>();
+        difficulty = 2;
+        chain.add(createGenesisBlock());
+    }
+
+    private Block createGenesisBlock() {
+        return new Block(0, "0000", "Genesis Block", "0");
+    }
+
+    public Block getLatestBlock() {
+        return chain.get(chain.size() - 1);
+    }
+
+    public void addBlock(Block newBlock) {
+        newBlock.previousHash = getLatestBlock().hash;
+        newBlock.mineBlock(difficulty);
+        chain.add(newBlock);
+    }
+
+    public boolean isChainValid() {
+        for (int i = 1; i < chain.size(); i++) {
+            Block currentBlock = chain.get(i);
+            Block previousBlock = chain.get(i - 1);
+
+            if (!currentBlock.hash.equals(currentBlock.calculateHash())) {
+                System.out.println("Block " + i + " has been tampered!");
+                return false;
+            }
+
+            if (!currentBlock.previousHash.equals(previousBlock.hash)) {
+                System.out.println("Block " + i + " has an invalid previous hash!");
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public void printBlockchain() {
+        for (Block block : chain) {
+            System.out.println("Block " + block.index + " [");
+            System.out.println("  Timestamp: " + block.timestamp);
+            System.out.println("  Student ID: " + block.studentID);
+            System.out.println("  Student Name: " + block.studentName);
+            System.out.println("  Previous Hash: " + block.previousHash);
+            System.out.println("  Hash: " + block.hash);
+            System.out.println("]\n");
+        }
+    }
+}
+
+public class AttendanceBlockchain {
+    public static void main(String[] args) {
+        Blockchain attendanceBlockchain = new Blockchain();
+
+        System.out.println("\nMining Block 1...");
+        attendanceBlockchain.addBlock(new Block(1, "2023001", "Alice", attendanceBlockchain.getLatestBlock().hash));
+
+        System.out.println("\nMining Block 2...");
+        attendanceBlockchain.addBlock(new Block(2, "2023002", "Bob", attendanceBlockchain.getLatestBlock().hash));
+
+        System.out.println("\nBlockchain:");
+        attendanceBlockchain.printBlockchain();
+
+        System.out.println("Is Blockchain Valid? " + attendanceBlockchain.isChainValid());
+    }
+}
